@@ -25,7 +25,7 @@
   "dependencies": {
     "bootstrap": "5.3.8",
     "bootstrap-icons": "1.13.2",
-    "chart.js": "4.6.1",
+    "chart.js": "4.6.2",
     "fabric": "5.5.2-browser",
     "sortablejs": "1.15.7",
     "sweetalert2": "11.26.25"
