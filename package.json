@@ -23,7 +23,7 @@
     "build:app-links": "node tools/build-app-links.mjs"
   },
   "dependencies": {
-    "bootstrap": "5.3.8",
+    "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2",
     "chart.js": "4.6.2",
     "fabric": "5.5.2-browser",
