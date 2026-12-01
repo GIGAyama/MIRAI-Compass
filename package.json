@@ -28,7 +28,7 @@
     "chart.js": "4.6.2",
     "fabric": "5.5.2-browser",
     "sortablejs": "1.15.7",
-    "sweetalert2": "11.26.25"
+    "sweetalert2": "11.26.26"
   },
   "engines": {
     "node": ">=20"
