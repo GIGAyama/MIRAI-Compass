@@ -86,6 +86,12 @@
       "vendor_css.html",
       "vendor_icons.html",
       "vendor_js.html"
+    ],
+    "//pasteGuides": "貼り付けで入れる手順。[ファイル, 手順の見出し, 次の見出し] の順。ここに要るファイルが全部のっているかを GAS_GUIDE_FILES が見る",
+    "pasteGuides": [
+      ["README.md", "### **B. ファイルを貼り付ける**", "### **4. デプロイ**"],
+      ["DEPLOY.md", "## 2. GAS プロジェクトに", "## 3. "],
+      ["docs/copy-distribution.md", "## 1. 貼り付けるファイルを用意する", "## 2. "]
     ]
   }
 }

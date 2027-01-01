@@ -9,7 +9,7 @@
  *   scripts/lib/local-checks.mjs   … 正本に行き先が無い、このリポジトリだけの検査
  *   scripts/check-project.mjs      … 両者を合成する（このファイル）
  *
- * ⚠️ ローカルが 10 件もあるのは、このリポジトリが「Pages の入口シェル（docs/）」と
+ * ⚠️ ローカルが 11 件もあるのは、このリポジトリが「Pages の入口シェル（docs/）」と
  *    「GAS 本体（code.gs と *.html の画面）」の2つでできているためである。
  *    正本が見るのは前者だけで、GAS 側だけを12通りに壊して当てたところ
  *    11 通りが素通りした（2026-08-23 実測）。理由は local-checks.mjs の冒頭に書いた。
@@ -104,7 +104,7 @@ async function selfTest() {
   // 各検査を落とすはずの「壊し方」。ここに書いていない検査は下で赤になる
   // （壊して確かめていない検査は、動いている保証がないため）。
   //
-  // ⚠️ 正本（38件）とローカル（10件）の両方を並べる。同じ観点でも、
+  // ⚠️ 正本（38件）とローカル（11件）の両方を並べる。同じ観点でも、
   //    シェル側と GAS 側では別の検査が見ているので、両方を壊すこと。
   //    片方だけ壊して満足すると、もう片方が何も見ていなくても気づけない。
   const BREAKAGES = [
@@ -200,6 +200,7 @@ async function selfTest() {
     ['GAS_CANVAS_DPR', (d) => patch(d, 'js_student.html', (s) => s.replace(/Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/, '1'))],
     ['GAS_PRINT_CSS', (d) => patch(d, 'css.html', (s) => s.replace(/@media print/g, '@media screenonly'))],
     ['GENERATED_MARKED', (d) => patch(d, 'vendor_css.html', (s) => s.replace('手で編集しない', ''))],
+    ['GAS_GUIDE_FILES', (d) => patch(d, 'index.html', (s) => s.replace("<?!= include('fonts'); ?>", "<?!= include('fonts'); ?>\n  <?!= include('new_file'); ?>"))],
   ];
 
   /** JSON を読んで書きかえる（設定そのものを壊す変異に使う） */

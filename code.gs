@@ -2224,6 +2224,14 @@ function saveStudentReflection(data) {
   }
 }
 
+// 児童が打った文を、セルにそのまま入れるための形にする（内部関数）。
+// 先頭の ' は「文字として入れる」印で、読み出すときには付いてこない。これが無いと、
+// 「=」で始まる文は計算式、「3/4」は日付として読まれて、書いたものと違う表示になる。
+function asTextCell_(value) {
+  var text = String(value === undefined || value === null ? '' : value).slice(0, 5000);
+  return text ? "'" + text : '';
+}
+
 // 児童の回答を保存（taskId × 本人 で新規 or 上書き）。studentId は必ずサーバー判定。
 function saveStudentResponse(data) {
   var me = MiraiAuth.requireUser();
@@ -2253,11 +2261,14 @@ function saveStudentResponse(data) {
       if (data.answersJson !== undefined && data.answersJson !== null) {
         sheet.getRange(existingRow, RS_COL_ANSWERS_JSON).setValue(data.answersJson);
       }
+      if (data.reflectionText !== undefined && data.reflectionText !== null) {
+        sheet.getRange(existingRow, RS_COL_REFLECTION).setValue(asTextCell_(data.reflectionText));
+      }
     } else {
       sheet.appendRow([
         Utilities.getUuid(), data.taskId, me, data.studentName, now,
         data.canvasImage || '', data.textContent || '', data.status || 'submitted',
-        '', '', '', data.canvasJson || '', isPublicVal, '[]', '', data.answersJson || ''
+        '', '', '', data.canvasJson || '', isPublicVal, '[]', asTextCell_(data.reflectionText), data.answersJson || ''
       ]);
     }
     return { success: true };
@@ -2282,6 +2293,7 @@ function getMyResponse(taskId) {
         feedbackText: row[RS_COL_FEEDBACK_TXT - 1],
         canvasImage: row[RS_COL_CANVAS_IMAGE - 1],
         canvasJson: row[RS_COL_CANVAS_JSON - 1],
+        textContent: row[RS_COL_TEXT_CONTENT - 1] || '',
         isPublic: row[RS_COL_IS_PUBLIC - 1],
         reactions: ensureArray(safeJSONParse(row[RS_COL_REACTIONS - 1])),
         reflectionText: row[RS_COL_REFLECTION - 1] || '',
@@ -2517,6 +2529,61 @@ function redactSensitiveText_(value, aliases) {
     }
   });
   return maskContactInfo_(text);
+}
+
+// 「さん」で終わる普通の言葉。名前の呼びかたと取りちがえないために先に見分ける。
+const WORDS_LIKE_A_CALL = ['たくさん', 'みなさん', '皆さん', 'おとうさん', 'おかあさん', 'おにいさん', 'おねえさん',
+  'おじいさん', 'おばあさん', 'おじさん', 'おばさん'];
+// 名前にもなるが、授業の言葉としてもよく出るもの。「さん」などが続くときだけ名前とみなす。
+const WORDS_ALSO_USED_AS_NAMES = ['太陽', '大地', '未来', '希望', '自然', '平野', '小川', '大和', '千里'];
+
+// 児童が書いた文から、友だちの名前を消す。
+// 児童は友だちを「ばんりさん」「鈴木くん」のように、名字だけ・名前だけで書く。名簿の氏名を
+// まるごと探すだけでは、それが残る。AI へ送る前に、こちらも仮名にする。
+//   ・「さん」などが続く呼びかた … 名字でも名前でも置きかえる
+//   ・呼びすて … 漢字やカタカナの名字・名前だけ置きかえる（「石川県」のような地名は残す）。
+//     ひらがなの名前は、普通の言葉（はな・あおい）と見分けられないので残る
+//   ・同じ呼び名の子が 2 人以上いて、だれのことか決まらないとき … 「友だち」にする
+function redactStudentText_(value, aliases) {
+  const text = redactSensitiveText_(value, aliases);
+  const owners = {};  // 呼び名 → その呼び名になりうる子の仮名
+  const dropped = {}; // 呼びすてでも置きかえる呼び名
+  const add = function (called, alias) {
+    if (/^[ぁ-んー]$/.test(called)) return; // ひらがな 1 文字は、言葉の切れはしと重なる
+    owners[called] = owners[called] || [];
+    if (owners[called].indexOf(alias) < 0) owners[called].push(alias);
+  };
+  Object.keys(aliases || {}).forEach(function (name) {
+    const parts = name.split(/[\s\u3000]+/);
+    if (parts.length > 1) {
+      parts.forEach(function (part) {
+        add(part, aliases[name]);
+        if (part.length > 1 && !/^[ぁ-んー]+$/.test(part) && WORDS_ALSO_USED_AS_NAMES.indexOf(part) < 0) dropped[part] = true;
+      });
+      return;
+    }
+    // 名字と名前のあいだに空白が無い名簿では、切れ目が分からない。前から・うしろからの全部を候補にする
+    for (let n = 1; n < name.length; n++) {
+      add(name.slice(0, n), aliases[name]);
+      add(name.slice(-n), aliases[name]);
+    }
+  });
+  const calls = Object.keys(owners).filter(function (called) { return !!called; })
+    .sort(function (a, b) { return b.length - a.length; }); // 長い呼び名から見る
+  if (calls.length === 0) return text;
+
+  const pattern = new RegExp('(' + WORDS_LIKE_A_CALL.join('|') + ')|(' + calls.map(escapeRegExp_).join('|')
+    + ')(さん|くん|ちゃん|君|さま|様)?', 'g');
+  return text.replace(pattern, function (whole, word, called, honorific, offset, all) {
+    if (word) return whole;
+    if (honorific) {
+      // 1 文字の呼び名（林さん）は、「小林さん」「店長さん」「お星さま」の途中にも現れる
+      if (called.length === 1 && /[一-龠々ァ-ヶーお]/.test(all.charAt(offset - 1))) return whole;
+    } else if (!dropped[called] || /[都道府県市区町村]/.test(all.charAt(offset + whole.length))) {
+      return whole;
+    }
+    return owners[called].length === 1 ? owners[called][0] + (honorific || '') : '友だち';
+  });
 }
 
 // AI の返答に含まれる仮名を実名に戻す。
@@ -2802,7 +2869,7 @@ function generateBatchComments(taskId) {
     var alias = aliasMap.aliases[String(s.studentName).trim()] || '児童';
     var line = (idx + 1) + '. ' + alias
       + ' | 自己評価: ' + (redactSensitiveText_(s.textContent, aliasMap.aliases) || '未記入');
-    if (s.reflection) line += ' | ふりかえり: ' + redactSensitiveText_(s.reflection, aliasMap.aliases);
+    if (s.reflection) line += ' | ふりかえり: ' + redactStudentText_(s.reflection, aliasMap.aliases).replace(/\s*\n\s*/g, ' ');
     return line;
   }).join('\n');
 
@@ -2838,6 +2905,8 @@ function generateBatchComments(taskId) {
   } catch (e) {
     Logger.log('AI コメントのJSONパースに失敗: ' + e.message);
   }
+  // だまって進むと、先生の画面に空の欄だけが並ぶ
+  if (parsed.length === 0) throw new Error('AIの返答を読み取れませんでした。もう一度お試しください。');
 
   var comments = submissions.map(function (s, idx) {
     var aiComment = '';
@@ -2850,6 +2919,7 @@ function generateBatchComments(taskId) {
       rowIndex: s.rowIndex,
       studentName: s.studentName,
       textContent: s.textContent,
+      reflection: s.reflection,
       status: s.status,
       aiComment: aiComment
     };

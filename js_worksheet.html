@@ -258,13 +258,7 @@ var Worksheet = (function () {
     // 自己評価スタンプ（◎○△）— worksheetContent 内の委譲クリック
     byId('worksheetContent').addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('.eval-btn') : null;
-      if (!btn) return;
-      var cell = btn.closest('td');
-      if (!cell) return;
-      cell.querySelectorAll('.eval-btn').forEach(function (b) {
-        b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
-      });
-      btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
+      if (btn) pressEvalButton(btn);
     });
 
     // ルーブリックモーダルの配線
@@ -337,6 +331,16 @@ var Worksheet = (function () {
     var arr = [];
     for (var i = 0; i < nodes.length; i++) arr.push(nodes[i].innerHTML);
     return JSON.stringify(arr);
+  }
+
+  // 自己評価スタンプを 1 つ押した状態にする（同じマスのほかは、はなす）
+  function pressEvalButton(btn) {
+    var cell = btn.closest('td');
+    if (!cell) return;
+    cell.querySelectorAll('.eval-btn').forEach(function (b) {
+      b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
+    });
+    btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
   }
 
   // 保存済み回答欄 HTML を書き戻す。
@@ -899,6 +903,65 @@ var Worksheet = (function () {
     });
   }
 
+  // ふりかえり欄（紙面の下に必ずある .ws-reflection-box）に打った文。
+  // 回答のすべては answersJson に入るが、先生の「AI一括コメント」が読むのはこの欄の文だけ
+  function collectReflectionText() {
+    var ws = byId('worksheetContent');
+    if (!ws) return '';
+    var texts = [];
+    ws.querySelectorAll('.ws-reflection-box').forEach(function (box) {
+      box.querySelectorAll(STUDENT_ANSWER_SELECTOR).forEach(function (field) {
+        // 欄の中に欄があるときは、外側だけを読む（同じ文が 2 回入る）
+        if (field.parentElement.closest(STUDENT_ANSWER_SELECTOR)) return;
+        var text = field.innerText.trim();
+        if (text) texts.push(text);
+      });
+    });
+    return texts.join('\n');
+  }
+
+  // 自己評価（◎○△）の行ごとに、見出しとボタンを渡す
+  function eachSelfEvaluationRow(callback) {
+    var rows = overlayEl.querySelectorAll('#worksheetContent table tr');
+    rows.forEach(function (r) {
+      var label = r.querySelector('td:first-child');
+      var buttons = r.querySelectorAll('.eval-btn');
+      if (label && buttons.length) callback(label, buttons);
+    });
+  }
+
+  function selfEvaluationOf(label, btn) {
+    return '[' + label.innerText + ': ' + (btn.getAttribute('data-value') || btn.innerText).trim() + ']';
+  }
+
+  // 押してある自己評価を「[わかった: ◎] [考えた: ○] 」の形で集める
+  function collectSelfEvaluation() {
+    var text = '';
+    eachSelfEvaluationRow(function (label, buttons) {
+      buttons.forEach(function (btn) {
+        if (btn.classList.contains('active')) text += selfEvaluationOf(label, btn) + ' ';
+      });
+    });
+    return text;
+  }
+
+  // 前に押した自己評価を、押した状態にもどす。
+  // もどさないと、開き直して「提出」を押しただけで、前の自己評価が空で上書きされる
+  function restoreSelfEvaluation(text) {
+    var rest = String(text || '');
+    if (!rest) return;
+    eachSelfEvaluationRow(function (label, buttons) {
+      var found = null;
+      buttons.forEach(function (btn) {
+        var at = rest.indexOf(selfEvaluationOf(label, btn));
+        if (at >= 0 && (!found || at < found.at)) found = { at: at, btn: btn };
+      });
+      if (!found) return;
+      rest = rest.slice(found.at + selfEvaluationOf(label, found.btn).length);
+      pressEvalButton(found.btn);
+    });
+  }
+
   // 回答の提出／一時保存
   function submitStudentResponse(status) {
     if (!State.currentTask) {
@@ -916,26 +979,15 @@ var Worksheet = (function () {
     var img = '';
     if (State.fabricCanvas) img = State.fabricCanvas.toDataURL({ format: 'png', multiplier: 0.5 });
 
-    // 自己評価（◎○△）の収集
-    var evalText = '';
-    var rows = overlayEl.querySelectorAll('#worksheetContent table tr');
-    rows.forEach(function (r) {
-      var label = r.querySelector('td:first-child');
-      var activeBtn = r.querySelector('.eval-btn.active');
-      if (label && activeBtn) {
-        var val = activeBtn.getAttribute('data-value') || activeBtn.innerText;
-        evalText += '[' + label.innerText + ': ' + val.trim() + '] ';
-      }
-    });
-
     // studentId は送らない（サーバーが Session から本人判定する）
     Server.call('saveStudentResponse', {
       taskId: State.currentTask.id,
       studentName: name || '名無し',
       canvasImage: img,
       canvasJson: JSON.stringify(State.fabricCanvas ? State.fabricCanvas.toJSON() : {}),
-      textContent: evalText,
+      textContent: collectSelfEvaluation(),
       answersJson: collectStudentAnswers(),
+      reflectionText: collectReflectionText(),
       status: status,
       isPublic: isPublic
     }).then(function () {
@@ -954,6 +1006,7 @@ var Worksheet = (function () {
       localStorage.setItem(key, JSON.stringify({
         j: State.fabricCanvas.toJSON(),
         a: collectStudentAnswers(),
+        e: collectSelfEvaluation(),
         t: Date.now()
       }));
     } catch (e) { /* 容量超過等は無視 */ }
@@ -965,6 +1018,7 @@ var Worksheet = (function () {
       if (resp) {
         if (resp.canvasJson && State.fabricCanvas) State.fabricCanvas.loadFromJSON(resp.canvasJson);
         if (resp.answersJson) restoreStudentAnswers(resp.answersJson);
+        restoreSelfEvaluation(resp.textContent);
         var chk = byId('isPublicCheck');
         if (chk) chk.checked = (resp.isPublic === '' || resp.isPublic === true);
         if (resp.feedbackText || resp.status === 'graded') {
@@ -987,6 +1041,7 @@ var Worksheet = (function () {
           var parsed = JSON.parse(local);
           State.fabricCanvas.loadFromJSON(parsed.j);
           if (parsed.a) restoreStudentAnswers(parsed.a);
+          restoreSelfEvaluation(parsed.e);
           UI.toast('下書きを復元しました');
         }
       }

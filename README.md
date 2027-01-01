@@ -79,8 +79,8 @@
 
 プロジェクトは以下のファイルで構成されています。
 
-GAS に置くファイルは **11 個**です（`.gs` 2 個 ＋ `.html` 9 個）。
-スプレッドシートのコピーで配る場合は、この 11 個がコピーの中に入っています。
+GAS に置くファイルは **13 個**です（`.gs` 2 個 ＋ `.html` 11 個）。
+スプレッドシートのコピーで配る場合は、この 13 個がコピーの中に入っています。
 
 ```
 /
@@ -96,6 +96,8 @@ GAS に置くファイルは **11 個**です（`.gs` 2 個 ＋ `.html` 9 個）
 ├── vendor_css.html     # ⚠️ 生成物：Bootstrap CSS
 ├── vendor_icons.html   # ⚠️ 生成物：使用中の Bootstrap Icons だけを SVG 化したもの
 ├── vendor_js.html      # ⚠️ 生成物：Bootstrap JS / SweetAlert2 / Chart.js / Sortable / fabric.js
+├── fonts.html          # ⚠️ 生成物：書体（`npm run build:fonts`）
+├── giga_links.html     # ⚠️ 生成物：つかいかた・利用規約・プライバシーへの行き先（`npm run build:app-links`）
 │
 ├── package.json        # ライブラリの版を固定している（原本）
 ├── tools/
@@ -130,7 +132,7 @@ GAS に置くファイルは **11 個**です（`.gs` 2 個 ＋ `.html` 9 個）
 |---|---|
 | `code.gs` / `index.html` / `css.html` / `js_*.html` / `docs/*` | **ここを直す** |
 | `package.json` / `tools/*.mjs` | **ここを直す**（ライブラリの版や組み立て方） |
-| `vendor_css.html` / `vendor_icons.html` / `vendor_js.html` | **手で編集しない**（生成物） |
+| `vendor_css.html` / `vendor_icons.html` / `vendor_js.html` / `fonts.html` / `giga_links.html` | **手で編集しない**（生成物） |
 
 **原本を直したら、必ず `npm run build` を走らせてから push してください。**
 忘れると、ビルドも静的解析も通るのにリポジトリの中身だけが古いまま残ります。
@@ -170,21 +172,18 @@ Google ドライブの中だけに入り、制作者を含め、ほかの誰の�
 
 1. **プロジェクトの作成**:
    * [Google Apps Script](https://script.google.com/) にアクセスし、「新しいプロジェクト」を作成します。
-2. **生成物を作る**:
-   * 手元で `npm ci && npm run build` を実行します。
-     `vendor_css.html` / `vendor_icons.html` / `vendor_js.html` が作られます。
-     これらはライブラリ本体で、**GAS に貼るファイルに含まれます**。
-3. **ファイルの作成**:
-   * エディタ上で以下の **11 個** のファイルを作成し、それぞれのコードを貼り付けます。
+2. **ファイルの作成**:
+   * エディタ上で以下の **13 個** のファイルを作成し、このリポジトリにある同じ名前のファイルの中身を貼り付けます。
      `code.gs` / `Gemini.gs` /
-     `index.html` / `css.html` / `js_core.html` / `js_student.html` /
-     `js_teacher.html` / `js_worksheet.html` / `vendor_css.html` / `vendor_icons.html` / `vendor_js.html`
-   * ※ `.gs` の2つ以外は、拡張子を `.html` として作成してください。
+     `index.html` / `vendor_css.html` / `vendor_icons.html` / `fonts.html` / `css.html` / `vendor_js.html` /
+     `js_core.html` / `js_student.html` / `js_teacher.html` / `js_worksheet.html` / `giga_links.html`
+   * ※ `.gs` の2つは「スクリプト」、ほかの11個は「HTML」として作成してください。
+   * ※ `index.html` がほかの `.html` を読み込むので、**1つでも欠けると画面が開きません。**
    * ※ **`Gemini.gs` を忘れないでください。** AI でワークシートを作るところが
      `GigaGemini` を呼んでいるので、無いと**その機能だけが実行時に落ちます**
      （画面には「生成に失敗しました」としか出ません）。
-   * ※ `vendor_*.html` は生成物です。GAS のエディタ上で編集しないでください。
-     ライブラリを更新するときは、手元で `npm run build` し直して貼り替えます。
+   * ※ `vendor_*.html` / `fonts.html` / `giga_links.html` は生成物です。GAS のエディタ上で編集しないでください。
+     ライブラリを更新するときだけ、手元で `npm ci && npm run build` を実行して作り直し、貼り替えます。
 
 ### **4. デプロイ**（A・B 共通）
 

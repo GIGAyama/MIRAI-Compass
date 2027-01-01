@@ -4,7 +4,7 @@
 （コンテナバインド）でも、独立スクリプトでも動きます。`code.gs` の `MiraiDb` が
 どちらかを見分けます（`SpreadsheetApp.getActiveSpreadsheet()` が取れるかどうか）。
 
-コピーで配ると、先生の手数が **11 ファイル貼り付け → デプロイ** から
+コピーで配ると、先生の手数が **13 ファイル貼り付け → デプロイ** から
 **コピー → デプロイ** に減ります。この文書は、そのテンプレートを作る手順です。
 
 > **この作業は、Google アカウントを持つ人にしかできません。**
@@ -24,12 +24,12 @@ npm run build     # vendor_css.html / vendor_icons.html / vendor_js.html
 npm run ci        # 生成物のずれ・SW の版・品質ゲート・テストをまとめて見る
 ```
 
-GAS に置くのは次の **11 個**です。`.claspignore` が送っているものと同じです。
+GAS に置くのは次の **13 個**です。`.claspignore` が送っているものと同じです。
 
 | 種類 | ファイル |
 |---|---|
 | `.gs` 2 個 | `code.gs` / `Gemini.gs` |
-| `.html` 9 個 | `index.html` / `css.html` / `js_core.html` / `js_student.html` / `js_teacher.html` / `js_worksheet.html` / `vendor_css.html` / `vendor_icons.html` / `vendor_js.html` |
+| `.html` 11 個 | `index.html` / `vendor_css.html` / `vendor_icons.html` / `fonts.html` / `css.html` / `vendor_js.html` / `js_core.html` / `js_student.html` / `js_teacher.html` / `js_worksheet.html` / `giga_links.html` |
 
 > `Gemini.gs` を忘れないでください。AI でワークシートを作るところが
 > `GigaGemini` を呼んでいるので、これが無いと**その機能だけが実行時に落ちます**。
@@ -46,10 +46,10 @@ GAS に置くのは次の **11 個**です。`.claspignore` が送っている�
 4. 既定の `コード.gs` の中身を消し、`code.gs` を貼り付ける。
    ファイル名は `コード` のままでよい（`.gs` の名前は動作に関係しません）。
 5. 「＋」＞「スクリプト」で `Gemini` を作り、`Gemini.gs` の中身を貼る。
-6. 「＋」＞「HTML」で9つ作り、1 節の表のとおりに名前を付けて中身を貼る。
+6. 「＋」＞「HTML」で11個作り、1 節の表のとおりに名前を付けて中身を貼る。
    **名前は拡張子を除いた形**（`js_core.html` なら `js_core`）にすること。
    `index.html` が `<?!= include('js_core'); ?>` で読み込んでいるので、
-   1つでも名前が違うと真っ白な画面になります。
+   1つでも欠けたり名前が違ったりすると、画面が開きません。
 7. いったん保存する。**デプロイはしない**（デプロイはコピーには付いてこないので、
    ここで作っても意味がありません）。
 
@@ -140,7 +140,7 @@ https://docs.google.com/spreadsheets/d/1ilyPgdjv1cRY0bDhSvNafmWfjQbKl8L98ctXy3Zh
 型E（先生ごとのデプロイ）にした代わりに、**更新をこちらから一斉に配れなくなりました。**
 
 - `docs/` に置いた案内ページと PWA の外枠は、`main` にマージすればすぐ全校に届きます。
-- GAS 側（`code.gs` と `.html` 9 個）の直しは、先生に貼り替えをお願いすることになります。
+- GAS 側（`.gs` 2 個と `.html` 11 個）の直しは、先生に貼り替えをお願いすることになります。
   シートの構造が変わる直しでは、貼り替えたあと `MiraiDb.ensure()` が
   足りない見出しを自動で足します。**先生の手作業は貼り替えだけです。**
 - 列を減らす・並べ替える変更は入れないでください。
