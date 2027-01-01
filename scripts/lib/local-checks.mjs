@@ -19,9 +19,12 @@
  *   1件（秘密の直書き）だけは tools/check-secrets.mjs が別に見ているので
  *   ここには置かない（あちらは無ければコマンドごと失敗する作り）。
  *
+ *   2027-01-01 に 1 件（GAS_GUIDE_FILES）を足して 11 件になった。見るのはこの
+ *   リポジトリの手順書の見出しで、正本に行き先が無い。
+ *
  * ⚠️ 検査そのものが壊れていないかは check-project.mjs --self-test が確かめる。
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -234,6 +237,32 @@ export function buildLocalChecks(cfg) {
           if (!/手で編集しない/.test(read(root, f).slice(0, 600))) bad.push(`${f}: 注意書きが無い`);
         }
         return { ok: bad.length === 0, detail: bad.length ? bad.join(', ') : '全て記載あり' };
+      },
+    },
+
+    // ---------------- 入れかたの手順 ----------------
+    //
+    // 書体（fonts.html）と「つかいかた」のリンク（giga_links.html）を足したあと、手順は
+    // 「11 個」「10 個」のままだった。1 つでも欠けると index.html が読み込めず、画面が開かない。
+    // この手順を使うのは、コピーを禁じられている学校の先生だけなので、書きもれに気づきにくい。
+    {
+      id: 'GAS_GUIDE_FILES',
+      title: '貼り付けで入れる手順に、要るファイルが全部のっている',
+      run: ({ root }) => {
+        const shell = stripComments(read(root, 'index.html'), 'html');
+        const inner = [...shell.matchAll(/include\(\s*'([^']+)'\s*\)/g)].map((m) => m[1] + '.html');
+        if (!inner.length) return { ok: false, detail: 'index.html から include() を読み取れない' };
+        const scripts = readdirSync(root).filter((f) => f.endsWith('.gs'));
+        const need = [...scripts, 'index.html', ...inner];
+        const bad = [];
+        for (const [f, from, to] of cfg.pasteGuides) {
+          const text = read(root, f);
+          const start = text.indexOf(from);
+          const guide = start < 0 ? '' : text.slice(start, text.indexOf(to, start + from.length));
+          if (!guide) { bad.push(`${f}: 「${from}」が無い`); continue; }
+          for (const n of need) if (!guide.includes('`' + n + '`')) bad.push(`${f}: ${n} が無い`);
+        }
+        return { ok: bad.length === 0, detail: bad.length ? bad.join(', ') : `${need.length} 個がすべてのっている` };
       },
     },
   ];

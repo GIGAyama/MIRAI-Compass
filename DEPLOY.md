@@ -10,9 +10,9 @@
 
 ---
 
-## 1. 生成物（vendor файлы）を作る
+## 1. 生成物（vendor ファイル）を確かめる
 
-手元（Node.js 20 以上）で:
+リポジトリに入っているものを、そのまま貼れます。**ライブラリを更新したときだけ**、手元（Node.js 20 以上）で作り直します。
 
 ```bash
 npm ci
@@ -26,14 +26,16 @@ npm run build      # vendor_css.html / vendor_icons.html / vendor_js.html を生
 
 ---
 
-## 2. GAS プロジェクトに 10 個のファイルを作って貼る
+## 2. GAS プロジェクトに 13 個のファイルを作って貼る
 
 [Google Apps Script](https://script.google.com/) で「新しいプロジェクト」を作成し、
-以下の **10 個**のファイルを作って、それぞれ中身を貼り付けます。
+以下の **13 個**のファイルを作って、それぞれ中身を貼り付けます。
+`index.html` がほかの `.html` を読み込むので、**1つでも欠けると画面が開きません。**
 
 | ファイル | 種類 | 備考 |
 |---|---|---|
 | `code.gs` | スクリプト | サーバー本体 |
+| `Gemini.gs` | スクリプト | AI の呼び出し。無いと、AI を使うところだけが動きません |
 | `index.html` | HTML | エントリーポイント |
 | `css.html` | HTML | スタイル |
 | `js_core.html` | HTML | 共通・初期設定・設定画面 |
@@ -43,8 +45,10 @@ npm run build      # vendor_css.html / vendor_icons.html / vendor_js.html を生
 | `vendor_css.html` | HTML | ⚠️ 生成物（手で編集しない） |
 | `vendor_icons.html` | HTML | ⚠️ 生成物（手で編集しない） |
 | `vendor_js.html` | HTML | ⚠️ 生成物（手で編集しない） |
+| `fonts.html` | HTML | ⚠️ 生成物（手で編集しない）。書体 |
+| `giga_links.html` | HTML | ⚠️ 生成物（手で編集しない）。利用規約などへの行き先 |
 
-- `code.gs` 以外は、拡張子 `.html` で作成してください。
+- `.gs` の 2 つは「スクリプト」、ほかの 11 個は「HTML」で作成してください。
 - `vendor_*.html` は生成物です。更新は手元で `npm run build` し直して貼り替えます。
 
 ---

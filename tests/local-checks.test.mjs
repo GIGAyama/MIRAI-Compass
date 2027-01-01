@@ -65,10 +65,10 @@ test('いまの木では、ローカルの検査がすべて通る', () => {
   assert.deepEqual(bad.map((r) => `${r.id}: ${r.detail}`), []);
 });
 
-test('ローカルに残したのは、正本に行き先が無い10件だけ', () => {
+test('ローカルに残したのは、正本に行き先が無い11件だけ', () => {
   // 増やすときは「正本に本当に行き先が無いか」を確かめてからにする。
   // 正本にあるものをここに置くと、正本を直しても届かない場所が増える。
-  assert.equal(buildLocalChecks(cfg).length, 10);
+  assert.equal(buildLocalChecks(cfg).length, 11);
 });
 
 test('GAS 本体を見る検査が、設定の取りちがえで空振りしない', () => {
