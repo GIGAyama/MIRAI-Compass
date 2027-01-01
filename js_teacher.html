@@ -1704,6 +1704,22 @@ function onWorksheetGraded(rowIndex, feedbackText) {
 function openDashboardBatch() {
   var taskId = dashboardFilter.taskId;
   if (taskId === 'all') { showToast('info', '授業を1つ選んでください'); return; }
+  // 子どもの文を外へ送る操作なので、何がどこへ行くのかを先に見せてから始める
+  Swal.fire({
+    title: 'AIにコメント案を作らせますか？',
+    html: '<div class="text-start small">'
+      + '<p>提出した子の<b>自己評価（◎◯△）</b>と<b>「ふりかえり」の文</b>を、Google の AI（Gemini）へ送ります。</p>'
+      + '<p>名簿の名前や「あおいさん」のような呼びかたは、「児童A」のような仮の名前に置きかえます。あだ名や呼びすては、そのまま送られることがあります。</p>'
+      + '<p class="mb-0">できた案は、先生が「一括返却」を押すまで、子どもには見えません。</p></div>',
+    showCancelButton: true,
+    confirmButtonText: '送って作る',
+    cancelButtonText: 'やめる'
+  }).then(function (answer) {
+    if (answer.isConfirmed) startDashboardBatch(taskId);
+  });
+}
+
+function startDashboardBatch(taskId) {
   showLoading();
   runTeacher('generateBatchComments', [taskId], function (res) {
     hideLoading();
@@ -1734,15 +1750,16 @@ function renderDashboardBatchPanel() {
     var badge = graded ? '<span class="badge bg-primary ms-2">添削ずみ</span>' : '<span class="badge bg-success ms-2">提出ずみ</span>';
     return '<div class="card border-0 shadow-sm rounded-3 p-3 mb-2">'
       + '<div class="fw-bold">' + escapeHtml(c.studentName || '名無し') + badge + '</div>'
-      + '<div class="small text-muted mb-2" style="white-space:pre-wrap">児童の記述: ' + (c.textContent ? escapeHtml(c.textContent) : '（未記入）') + '</div>'
-      + '<textarea class="form-control" rows="3" data-batch-row="' + escapeHtml(String(c.rowIndex)) + '">' + escapeHtml(c.aiComment || '') + '</textarea>'
+      + '<div class="small text-muted">自己評価: ' + (c.textContent ? escapeHtml(c.textContent) : '（なし）') + '</div>'
+      + '<div class="small mb-2" style="white-space:pre-wrap">ふりかえり: ' + (c.reflection ? escapeHtml(c.reflection) : '（なし）') + '</div>'
+      + '<textarea class="form-control" rows="3" aria-label="' + escapeHtml(c.studentName || '名無し') + ' さんへのコメント" placeholder="AIの案がありません。ここに書けます" data-batch-row="' + escapeHtml(String(c.rowIndex)) + '">' + escapeHtml(c.aiComment || '') + '</textarea>'
       + '</div>';
   }).join('');
 
   host.innerHTML =
     '<div class="d-flex justify-content-between align-items-center mb-3">'
     + '  <h6 class="fw-bold m-0"><i class="bi bi-robot me-1" aria-hidden="true"></i>AIコメント案：' + escapeHtml(dashboardBatchTitle || '') + '<span class="text-muted small ms-2">（編集してから返却してください）</span></h6>'
-    + '  <div class="d-flex gap-2">'
+    + '  <div class="d-flex gap-2 flex-shrink-0">'
     + '    <button class="btn btn-success btn-sm rounded-pill px-3" onclick="submitDashboardBatch()"><i class="bi bi-send-fill me-1" aria-hidden="true"></i>一括返却</button>'
     + '    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="cancelDashboardBatch()">キャンセル</button>'
     + '  </div>'
